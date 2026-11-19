@@ -17,16 +17,17 @@ Read `get-ability-info` before the first call of each ability. The live descript
 | Find or list content of any type | `search-content` (`query`, `post_types`); each result has `builder` |
 | Title, slug, status, parent, excerpt, featured image, date, author | `update-content` |
 | Undo a content change, see older versions | `list-revisions` → `get-revision` (diff with now) → `restore-revision`; undo the restore with its `undo_revision_id` |
-| See a draft on the front end (browser tool, no login) | `create-preview-link` (page, post, product, portfolio; HTML block, layout, popup, floating block as in the editor preview) |
+| See a draft on the front end (browser tool, no login) | `create-preview-link` (page, post, product, portfolio; HTML block, layout, popup, floating block, header as in the editor preview) |
 | Page/post/product/term options (page title, sidebar, header off, product layout…), popup and rule style fields | `get-metaboxes` → `update-metaboxes` |
 | Theme setting for the whole site | `list-theme-settings` → `get-theme-setting` → `update-theme-setting(s)` |
 | Theme setting only on some pages | preset: `list-theme-settings-presets` → `save-theme-settings-preset` → `update-theme-settings` with `preset_id` |
 | Back up Theme Settings before many changes; undo them | `create-theme-settings-backup`; later `list-theme-settings-backups` → `compare-theme-settings-backup` (what differs now) → `update-theme-settings` with the `backup_value` of the settings to restore |
 | Site title, tagline, language, home page and posts page; Settings → Media image sizes (then `regenerate-media`) | `get-site-settings` → `update-site-settings` |
 | Appearance → Customize (WooCommerce image sizes, store notice, catalog, additional CSS…) | `get-customizer-settings` → `update-customizer-settings` |
-| Header, logo, header elements (desktop and mobile columns hold separate elements, e.g. two logos) | `list-headers` → `get-header` → `describe-header-element` → `edit-header` |
-| New header; where a header shows (site default, post types, single pages) | `create-header`; `set-header-assignment` |
-| Menu items, mega menu (also the menu a header shows) | `list-menus` → `get-menu` → `describe-menu-item-settings` → `edit-menu`; `create-menu` |
+| Header, logo, header elements (blocks of a `wd_header` post) | `search-content` (`post_types: ["wd_header"]`) → `gutenberg-get-content` → `gutenberg-edit-blocks`; new: `gutenberg-create-content` (`post_type: "wd_header"`); see "Headers" |
+| Header settings (overlap, sticky effect, hide on scroll, header style) | `get-metaboxes` → `update-metaboxes` on the header |
+| Where a header shows (all pages, post types, single pages, terms) | `get-display-conditions` → `set-display-conditions` on the header |
+| Menu items, mega menu | `list-menus` → `get-menu` → `describe-menu-item-settings` → `edit-menu`; `create-menu` (the menu a header shows is an attribute of its menu block) |
 | Media | `list-media` first (search by file name, URL or ID); `upload-media` (a URL) or `request-media-upload` (local files); `update-media` for alt/title; `edit-image` to crop, rotate, flip, scale or restore the original; `regenerate-media` after the image sizes change |
 | Categories, tags, attributes, swatches (a value becomes a swatch through its term's `swatch_text` / `swatch_color` / `swatch_image_id`) | `list-taxonomies` → `list-terms` → `create-term` / `update-term` / `set-object-terms`; `create-product-attribute` / `update-product-attribute` (name, slug, swatch style) |
 | Products (a variable product's prices live in its variations; a grouped product's price comes from its `children`) | `create-simple-product` / `create-variable-product` / `create-external-product` (affiliate: `product_url`, `button_text`) / `create-grouped-product` (`children`); `get-product` → `update-product` (WooCommerce fields); `get-product-woodmart-fields` → `update-product-woodmart-fields` (WoodMart fields: size guide, 360, videos, bundles, variation images); `update-product-variations` (prices, stock, new variations) |
@@ -35,7 +36,7 @@ Read `get-ability-info` before the first call of each ability. The live descript
 | WooCommerce settings (currency, store address, pages, accounts, emails) | `get-store-settings` → `update-store-settings` |
 | Shipping zones and methods; taxes; payment methods | `get-shipping` → `update-shipping`; `get-taxes` → `update-taxes`; `get-payment-gateways` → `update-payment-gateways` |
 | Store live or "coming soon" | `get-store-visibility` → `update-store-visibility` |
-| Where and when (triggers) a popup, floating block, label, size guide, product tab or Woo rule shows | `get-display-conditions` → `set-display-conditions` |
+| Where and when (triggers) a popup, floating block, label, size guide, product tab, Woo rule or header shows | `get-display-conditions` → `set-display-conditions` |
 | Woo rules (discounts, free gifts, delivery, bundles, linked variations) | `create-woo-rule`, then conditions and `update-metaboxes` |
 | Layouts (shop, product, cart, blog…) | `list-layout-types` → `create-layout` → `set-layout-conditions` |
 | Sliders | `list-sliders` → `save-slider` → `save-slide` |
@@ -45,7 +46,7 @@ Read `get-ability-info` before the first call of each ability. The live descript
 
 ## Rules for every task
 
-1. **Resolve, never invent.** Every id (post, term, attachment, menu, header element, widget) comes from a
+1. **Resolve, never invent.** Every id (post, term, attachment, menu, header, widget) comes from a
    live list/search/get call. If something the user named does not exist (a category, a menu, a size guide),
    say so and offer to create it; do not silently substitute a lookalike. A stored id can point to a deleted
    file: `list-media` with `ids` reports `missing_ids`.
@@ -72,8 +73,8 @@ Read `get-ability-info` before the first call of each ability. The live descript
    `create-term`, `upload-media`) apply at once and cannot be undone through MCP: finish every lookup and get
    the user's answers before the first of them.
 5. **Ask before outward-facing changes** unless the user asked for exactly that: publishing; changing the
-   slug, parent or date of published content (moves its URL); the default header; assigning a menu location;
-   a base theme setting that changes the whole site. Create new things as drafts, finish content, settings
+   slug, parent or date of published content (moves its URL); publishing a header or changing where one
+   shows; assigning a menu location; a base theme setting that changes the whole site. Create new things as drafts, finish content, settings
    and conditions, then publish: popups, floating blocks and labels without conditions show everywhere.
    (A mega menu accepts only a published HTML block.)
 6. **No deletion.** The woodmart abilities cannot delete content, terms, menus, headers, sliders or media
@@ -163,7 +164,7 @@ when its block or layout changes. Name only the top level, and keep the names th
 
 | Intent | Start with |
 |--------|------------|
-| Create a page, post, portfolio project, HTML block, popup, floating block, product tab, label or size guide | `gutenberg-create-content` |
+| Create a page, post, portfolio project, HTML block, popup, floating block, product tab, label, size guide or header | `gutenberg-create-content` |
 | Read a target's block tree | `gutenberg-get-content` (`format: "compact"` with `max_depth: 1` first) |
 | Change blocks in a non-empty target | `gutenberg-edit-blocks` |
 | Fill an empty target or deliberately rebuild all of it | `gutenberg-replace-content` |
@@ -219,6 +220,31 @@ the blocks you do not change as they are. Without the tags, all languages merge 
    only the texts.
 6. Prefer a library template when it matches the requested section or page. Use its returned `block_spec`;
    demo images are localized during finalization.
+
+### Headers
+
+Headers are `wd_header` posts of the Gutenberg Header Builder, built from `wd/header-row` and `wd/hb-*` blocks.
+`gutenberg-create-content` with `post_type: "wd_header"` fails with `wd_ai_header_builder_legacy` when the site uses
+the legacy Header Builder: its message says how to switch (Theme Settings `header_builder`; ask the user first).
+Legacy headers are not converted by the switch: the user converts each one in Tools → Header migration.
+
+1. Run `gutenberg-describe-block` for `wd/header-row` and every `wd/hb-*` block you use, and follow their
+   `constraints`. The top level holds only `wd/header-row`; each row holds one `wd/container`
+   (`direction: "row"`), with the header blocks directly in it or in column containers.
+2. Desktop and mobile share the rows. Show a block on desktop only with `hideOnTablet` + `hideOnMobile`, on mobile
+   only with `hideOnDesktop`. A phone needs navigation: a `wd/hb-burger` shown on mobile (it holds the mobile menu
+   panel settings: the first burger of the header wins).
+3. Menu blocks take a menu ID as a string from `list-menus` (`nav_menu` of `wd/hb-menu`, `menuId` of
+   `wd/hb-categories`); the logo takes an image from `list-media`. Never leave them to fallbacks.
+4. Name rows by role: "Top bar row", "Main row", "Bottom row".
+5. Header settings (overlap, sticky effect and clone, hide on scroll, header style) are `update-metaboxes` fields
+   of the header; row height, sticky and color scheme are `wd/header-row` attributes.
+6. A page shows one header: the published header whose conditions match the page most specifically; equal ones are
+   decided by priority (the higher number wins), then the newest. A header without conditions is shown nowhere;
+   without any matching header the site shows a fallback header. Create a header as a draft, check it with
+   `create-preview-link`, then set its conditions and publish it only when the user agrees (rule 5).
+7. A prebuilt website import brings legacy headers: with the Gutenberg Header Builder they are not shown until
+   converted.
 
 ### Finalization
 
