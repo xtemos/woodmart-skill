@@ -31,17 +31,9 @@ Read `get-ability-info` before the first call of each ability. The live descript
 | Media | `list-media` first (search by file name, URL or ID); `upload-media` (a URL) or `request-media-upload` (local files); `update-media` for alt/title; `edit-image` to crop, rotate, flip, scale or restore the original; `regenerate-media` after the image sizes change |
 | Categories, tags, attributes, swatches (a value becomes a swatch through its term's `swatch_text` / `swatch_color` / `swatch_image_id`) | `list-taxonomies` → `list-terms` → `create-term` / `update-term` / `set-object-terms`; `create-product-attribute` / `update-product-attribute` (name, slug, swatch style) |
 | Products (a variable product's prices live in its variations; a grouped product's price comes from its `children`) | `create-simple-product` / `create-variable-product` / `create-external-product` (affiliate: `product_url`, `button_text`) / `create-grouped-product` (`children`); `get-product` → `update-product` (WooCommerce fields); `get-product-woodmart-fields` → `update-product-woodmart-fields` (WoodMart fields: size guide, 360, videos, bundles, variation images); `update-product-variations` (prices, stock, new variations) |
-| Product reviews (read only) | `get-product-reviews` |
-| Coupons | `get-coupons` → `create-coupon` / `update-coupon` |
-| WooCommerce settings (currency, store address, pages, accounts, emails) | `get-store-settings` → `update-store-settings` |
-| Shipping zones and methods; taxes; payment methods | `get-shipping` → `update-shipping`; `get-taxes` → `update-taxes`; `get-payment-gateways` → `update-payment-gateways` |
-| Store live or "coming soon" | `get-store-visibility` → `update-store-visibility` |
 | Where and when (triggers) a popup, floating block, label, size guide, product tab, Woo rule or header shows | `get-display-conditions` → `set-display-conditions` |
 | Woo rules (discounts, free gifts, delivery, bundles, linked variations) | `create-woo-rule`, then conditions and `update-metaboxes` |
 | Layouts (shop, product, cart, blog…) | `list-layout-types` → `create-layout` → `set-layout-conditions` |
-| Sliders | `list-sliders` → `save-slider` → `save-slide` |
-| Sidebars, widgets | `list-sidebars` → `describe-widget` → `edit-sidebar-widgets`; `create-sidebar` |
-| Checkout fields | `get-checkout-fields` → `update-checkout-fields` |
 | Page content (blocks / elements) | the builder section below |
 
 ## Rules for every task
@@ -59,15 +51,10 @@ Read `get-ability-info` before the first call of each ability. The live descript
    changes, with the hash that read returned. Where a description says a list is complete or replaces the old
    one (display and layout conditions, `set-object-terms` replace, product `category_ids`), send every entry
    that must remain.
-   **Never store a default:**
-   - Before writing, skip any value equal to the control's `default` or to what the theme, kit or Theme
-     Settings already give.
-   - Remove with `null` (Elementor) or `removeAttributes` (Gutenberg), never `""` or `0`.
-   - After writing, compare `getComputedStyle` with and without each key you set, at desktop, tablet and
-     mobile. No change → remove the key. A change → keep it, even when it looks like a default (e.g.
-     `align: start`).
-     This check finds duplicates too: a key that repeats what the element's predefined style (a style or design
-     option, a theme class, the kit) already gives changes nothing, so remove it.
+   **Never store a default:** skip values equal to the control's `default` or to what the theme, kit, Theme Settings
+   or the element's predefined style already give; remove with `null` (Elementor) or `removeAttributes` (Gutenberg),
+   never `""` or `0`. After writing, compare `getComputedStyle` with and without each key at desktop, tablet and
+   mobile: no change → remove the key; a change → keep it, even when it looks like a default (`align: start`).
 4. **Check before saving.** When an ability has `validate_only`, run it first, then the same call without it.
    Fix every reported error; never resend an unchanged payload. Abilities without `validate_only` (e.g.
    `create-term`, `upload-media`) apply at once and cannot be undone through MCP: finish every lookup and get
@@ -82,8 +69,8 @@ Read `get-ability-info` before the first call of each ability. The live descript
    to remove in wp-admin; never imitate deletion by blanking content.
 7. **Report what really happened.** Relay `warnings` (a moved URL, a preset override, a setting with no
    effect, an empty menu location). List what you could not do as "where → field → value" for the user.
-   Re-read after writing. Check visible changes on the front end at desktop, tablet and mobile widths when you
-   can open the site; otherwise ask the user to check them.
+   Check visible changes on the front end at desktop, tablet and mobile widths when you can open the site;
+   otherwise ask the user to check them.
 
 If the woodmart MCP is unavailable or every call fails, stop and tell the user the server name and error.
 Do not continue through wp-cli, PHP, SQL or hand-built REST calls.
@@ -96,7 +83,7 @@ Do not continue through wp-cli, PHP, SQL or hand-built REST calls.
 2. **Inherit globals.** Fonts, colors and rounding come from Theme Settings. On Gutenberg use the block's
    color-variable attribute (`--wd-primary-color`, `--wd-alternative-color`) instead of hex copies. On Elementor
    use the element's color preset where it has one (`wd_button` `color: "primary"`), otherwise a hex value, as
-   WoodMart's own Elementor demos do (with V4 on, theme globals: "Elementor V4 containers" rule 9). Set a value
+   WoodMart's own Elementor demos do (with V4 on, theme globals: "Elementor V4 containers" rule 7). Set a value
    only where it differs from the global one. Page background: the site's main color in every Theme Settings
    page background (single product included, no preset just to recolor one page); a section gets its own
    background only where it differs, never to repeat the page color.
@@ -131,34 +118,13 @@ Do not continue through wp-cli, PHP, SQL or hand-built REST calls.
 
 ## Section names
 
-Name every top-level section you add; do not rename existing ones unless the user asks. If the user asks not to name
-or rename sections, do not, and leave the `wd_ai_unnamed_sections` warning without action. Read a page at the top level
-first (`gutenberg-get-content` `format: "compact"` with `max_depth: 1`, `elementor-get-content` `max_depth: 1`; each
-node shows its `title`), then fetch only the section you need (`block_ids` / `element_id`).
-
-A name is English, sentence case (only the first word capitalised): the purpose (1-3 words: Hero, Categories, Products,
-Banner, Features, About, Testimonials, Brands, Blog, Newsletter, Call to action, FAQ, Contact) plus the element's role,
-so a section is never confused with an element. The same kind of section gets the same name on every page; rename it
-when its block or layout changes. Name only the top level, and keep the names the theme sets by itself.
-
-- **Gutenberg**, `attributes.metadata.name`: `wd/section` (full-width background) → "Full width <purpose> section",
-  `wd/row` → "<Purpose> row", `wd/container` → "<Purpose> container", any other top-level block that holds blocks →
-  "<Purpose> <block type>" (Hero slider, Categories carousel, Gallery tabs, Contact accordion). Theme names:
-  `wd/cover` "Banner content", `wd/infobox` "Infobox content", `wd/toggle` "Toggle header".
-- **Elementor**, v3 `container` `settings._title`, v4 `e-flexbox` / `e-div-block` `editor_settings.title` (only
-  `title`; `null` removes it). Elementor has no row or section: a container stretched to full width with a background
-  (`wd_section_stretch` / v4 `wd_stretch` stretch) → "Full width <purpose> container", any other v3 container →
-  "<Purpose> container", `e-flexbox` → "<Purpose> flexbox", `e-div-block` → "<Purpose> div block", `e-grid` →
-  "<Purpose> grid". A container holding a slider is still named by its own type (Hero container). Theme names:
-  `wd_toggle` "Toggle content", `wd_nested_carousel` "Slide #N", `wd_tabs_nested` "Tab #N".
-
-`wd_ai_unnamed_sections` lists top-level sections without a name:
-- Gutenberg: name sections before queuing. If the batch is not finalized yet, cancel it with
-  `gutenberg-delete-pending-batch` and queue the change again with names. On a finalized page use a
-  `gutenberg-edit-blocks` `update` of `attributes.metadata`; `metadata` is replaced as a whole, so read the block in
-  full (`gutenberg-get-content` with `block_ids`, default format) and send its existing keys plus `name`.
-- Elementor: `elementor-edit-elements` `update`, v3 `{"op":"update","elementId":"…","settings":{"_title":"Hero container"}}`,
-  v4 `{"op":"update","elementId":"…","editor_settings":{"title":"Hero flexbox"}}`.
+Name every top-level section you add, before queuing it (Gutenberg has no dry run: `wd_ai_unnamed_sections` comes
+after the change is queued). Do not rename existing ones unless the user asks; if they ask not to name, ignore the
+warning. A name is English, sentence case: purpose + element type ("Hero row", "Full width products section",
+"Newsletter flexbox"); the same kind of section gets the same name on every page. Keep the names the theme sets
+(`wd/cover` "Banner content", `wd/infobox` "Infobox content", `wd/toggle` "Toggle header", `wd_toggle` "Toggle content",
+`wd_nested_carousel` "Slide #N", `wd_tabs_nested` "Tab #N"). Field: Gutenberg `attributes.metadata.name` (`metadata` is
+replaced as a whole: send its existing keys too), Elementor v3 `settings._title`, v4 `editor_settings.title`.
 
 ## Gutenberg
 
@@ -176,50 +142,20 @@ Gutenberg abilities.
 
 ### Block-write rules
 
-1. **Never rebuild a target to change only part of it.** Read it with `gutenberg-get-content`, then use
-   `gutenberg-edit-blocks` and send only the operations and attribute keys that change. This includes
-   requests such as "update all texts on the page." Untouched blocks and attributes must be omitted.
-2. Use `gutenberg-replace-content` only for an empty target or when the user explicitly asks to
-   replace/rebuild the entire target.
-3. Author text and content in the attribute named by `gutenberg-describe-block`'s `contentAttribute`.
-   Do not hand-write `innerHTML` for content updates. Existing `innerHTML` is round-trip data for content the
-   agent is preserving, or verbatim markup supplied for an intentional insert.
-4. Only `wd/*` blocks have stable `blockId` values and can be addressed by id. Core blocks pass through but
-   cannot be individually updated, deleted, moved, or used as anchors.
-5. Omit `attributes.blockId` when authoring or inserting a `wd/*` block; normalization creates it. Use ids
-   copied from `gutenberg-get-content` only as operation selectors or anchors—never invent, copy, reuse, or
-   send one inside update `attributes`.
-6. Pass `expected_content_hash` from the latest `gutenberg-get-content` response when editing. On a
-   conflict, re-read the target and rebuild the intended operations against the new tree.
-7. Name every top-level section you add (see "Section names").
+Author text in the attribute named by `gutenberg-describe-block`'s `contentAttribute`, not in hand-written
+`innerHTML` (existing `innerHTML` is round-trip data). Never put a `blockId` inside `attributes`.
 
 If a deliberate full replacement might touch classic/freeform content outside registered blocks, first read
 with `include_raw_content: true`; `block_spec` otherwise cannot represent that content. Do not use full
 replacement as a workaround for this limitation.
 
-**qTranslate-XT pages** are the exception. All languages share one `post_content`, separated by `[:ua]`, `[:ru]`,
-`[:]` tags between blocks. `gutenberg-edit-blocks` rejects such a page (`wd_ai_content_outside_blocks`), and
-`block_spec` shows the blocks of every language without the tags. Read with `include_raw_content: true` to see which
-blocks belong to which language. Change the page only with `gutenberg-replace-content` and `allow_raw_html: true`,
-sending the whole page in every language. Send each tag as its own top-level block
-`{"name": "core/freeform", "attributes": {"content": "[:ua]"}}`, and close the last language with `[:]`. Keep
-the blocks you do not change as they are. Without the tags, all languages merge into one.
-
 ### Authoring from scratch
 
-1. Use `gutenberg-list-blocks`, then `gutenberg-describe-block` for every block being authored.
-2. Fetch referenced `styleGroups` or `composites` with `gutenberg-describe-attribute-group` only when that
-   styling is needed.
-3. Follow the returned `composition`, `nesting`, `conventions`, examples, units, responsive attributes, and
-   data-resolver hints. Do not invent block attributes or site-specific ids.
-4. For layouts, pass the relevant type's `block_categories` from `list-layout-types` to
-   `gutenberg-list-blocks`.
-5. `wd/testimonial`, `wd/team-member` and `wd/timeline-item` keep their content in locked inner blocks that
-   `gutenberg-describe-block` does not show: copy the structure from a library template
-   (`gutenberg-search-templates`, then `gutenberg-get-template`) or a page that has the block, and change
-   only the texts.
-6. Prefer a library template when it matches the requested section or page. Use its returned `block_spec`;
-   demo images are localized during finalization.
+For layouts, pass the type's `block_categories` from `list-layout-types` to `gutenberg-list-blocks`.
+`wd/testimonial`, `wd/team-member` and `wd/timeline-item` keep their content in locked inner blocks that
+`gutenberg-describe-block` does not show: copy the structure from a library template (`gutenberg-search-templates`,
+then `gutenberg-get-template`) or a page that has the block, and change only the texts. Prefer a library template
+when it matches the requested section or page; demo images are localized during finalization.
 
 ### Headers
 
@@ -248,27 +184,13 @@ Legacy headers are not converted by the switch: the user converts each one in To
 
 ### Finalization
 
-Every block-content write is queued and is not live until its batch reaches `finalized`. Only the
-**WoodMart → Tools → AI Block Queue** page in the user's browser finalizes it (it runs the real block editor);
-neither the server nor the agent can.
-
-1. Queue every change of the batch (`gutenberg-replace-content` / `gutenberg-edit-blocks` with the same
-   `batch_id`), then call `gutenberg-finalize-batch` once to mark the draft batch ready.
-   `gutenberg-create-content` or `create-layout` with `block_spec` already marks its batch ready.
-2. Ask the user to open the AI Block Queue page (`finalization_url`) and keep it open; it picks up ready
-   batches by itself and shows a journal with Retry, Cancel and Copy error. Follow the response's
-   `user_instruction`.
-3. Poll `gutenberg-get-pending-batch` until the batch is `finalized`, `failed` or `canceled` (`last_error` says
-   why a batch was canceled). `finalizer_online: false`
-   means no AI Block Queue page asked for work in the last minute: remind the user to open it.
-
-- On `failed`, check the items. An item `conflicted` means the target changed after it was queued: re-read the
-  target and repeat the edit against the current content. Otherwise read `last_error` and the items'
-  `validation_errors` (also in the journal) and fix the change. Either way queue it again: a new change on the
-  same target replaces the failed one.
-
-Only one active pending change may exist per target: a second one is refused until the first is finalized.
-Cancel an obsolete non-finalized batch with `gutenberg-delete-pending-batch` before queuing a replacement.
+Block-content writes are queued and are not live until the batch is `finalized`. `gutenberg-edit-blocks` and
+`gutenberg-replace-content` leave a draft batch: queue every change with the same `batch_id`, then call
+`gutenberg-finalize-batch` once (`gutenberg-create-content` / `create-layout` with `block_spec` are already ready).
+Only the **WoodMart → Tools → AI Block Queue** page open in the user's browser finalizes it; follow `user_instruction` and poll
+`gutenberg-get-pending-batch`. On `failed`: an item `conflicted` → re-read the target and repeat the edit; otherwise
+fix it by `last_error` / `validation_errors`; then queue it again. One pending change per target: cancel an obsolete
+non-finalized batch with `gutenberg-delete-pending-batch` before queuing a replacement.
 
 Edit an existing layout's blocks against its `target_id`; do not recreate the layout to change its content.
 A portfolio project is content of post type `portfolio` (needs the Portfolio theme option); edit it like a page.
@@ -293,7 +215,6 @@ nothing. `replace-content` needs `allow_content_loss` to drop existing content; 
 1. **Describe before authoring.** `elementor-describe-element` lists an element's controls (drill down with
    `tab`, `section`, `names`, `prefix`). Never invent element names or control keys. Responsive values use
    the `_tablet` / `_mobile` suffixes it reports (ask for the base name; the suffixed keys are not listed).
-   Tree shape: `{"elType":"container","settings":{…},"elements":[{"elType":"widget","widgetType":"wd_title","settings":{…}}]}`.
 2. **Build with `wd_*` widgets.** When `elementor-list-elements` has `e-flexbox`, lay out with V4 containers
    (see "Elementor V4 containers"). With a V3 `container`: an empty `flex_direction` renders as a column; set
    `flex_direction: "row"` for side-by-side items. Child containers in a row share its width equally by themselves
@@ -309,56 +230,51 @@ nothing. `replace-content` needs `allow_content_loss` to drop existing content; 
    stores it but ignores it, so fix it from the "Did you mean" hint.
    Copy the shape of a value from the control's `default` in `describe-element` (e.g. `padding`:
    `{"unit":"px","top":"0","right":"0","bottom":"35","left":"0","isLinked":false}`).
-5. **Write tiny.** Edit only the elements and keys that change, by `elementId`. Omit `id` on new elements.
-   Every `elementor-edit-elements` operation needs `op` (shapes in its description). `elementor-get-content`
-   takes one `element_id` (a string, not a list): call it once per element.
-6. Popup, floating block and product tab display conditions are not document settings: use
+5. Popup, floating block and product tab display conditions are not document settings: use
    `set-display-conditions`. A layout made with `create-layout` without `predefined_name` starts empty: fill it with
    `elementor-replace-content`. A `wd_slider` widget takes the slider's slug; slide content is written with
    `save-slide` `elements`.
-7. Name every top-level section you add (see "Section names").
+6. Name every top-level section you add (see "Section names").
 
 ### Elementor V4 containers
 
-Lay out with V4 containers (`e-flexbox`, `e-grid`); everything inside stays V3 (`wd_*` and classic widgets),
+Lay out with V4 `e-flexbox` containers (`e-grid` only when the user asks for it); everything inside stays V3 (`wd_*` and classic widgets),
 except the V4 off-canvas element. Style V4 containers with local `styles` (shape in `elementor-describe-element`).
 
-1. **Stacked widgets:** `e-flexbox` with `flex-direction` `column`. A default `e-flexbox` is a row and squeezes V3
-   widgets to a few pixels.
+1. **Stacked widgets:** `e-flexbox` with `flex-direction` `column` (a default `e-flexbox` is a row and squeezes V3 widgets).
 2. **Spacing:** V4 containers have no gap: set `gap` 20px on the `e-flexbox`. `gap` does nothing on `e-div-block`.
-3. **Columns:** equal widths: `e-grid`, one column on mobile (`grid-template-columns` `1fr`); widths by content:
-   row `e-flexbox`, `_flex_size: "grow"` on each widget, `flex-direction` `column` on mobile.
+3. **Columns:** a row `e-flexbox` with a column `e-flexbox` (`flex-direction` `column`) for each column, even with
+   one widget, unless the user asks for `e-grid`. No `calc()` in widths.
+   - **Equal columns:** give the columns no `width` (V4 columns split the row evenly by default). Do not mix columns
+     with and without a width in one row.
+   - **Unequal columns:** plain `%` `width` on each column (60/40, 35/65).
+   - **One column on tablet or mobile:** `flex-direction` `column` on the row at that breakpoint; columns with a `%`
+     width also get `width` 100% there. Do not stack with `flex-wrap` + 100% widths.
+   - **4 → 2 → 1:** either pairs (row → 2 pair `e-flexbox` 50% → 2 columns 50% each; the pairs stack on tablet, the
+     columns on mobile) or `%` + grow.
+   - **Fewer per row on a breakpoint** (4 → 2 + 2, 3 → 2, 6 → 3 → 2), `%` + grow: `flex-wrap` `wrap` on the row at
+     that breakpoint, columns 40% (2 per row) or 30% (3 per row) with `flex` grow 1. Columns in a line share it
+     evenly, like `calc(50% - gap/2)` but independent of the gap. An odd last column: 50% or 100% without grow.
+   - **Fixed column + the rest:** px `width` with `flex` shrink 0, the other column without a width.
 4. **Full-width background, content at site width:** outer `e-flexbox` with `wd_stretch` `stretch`, inner
    `e-flexbox` with `wd_stretch` `boxed`. Nothing else: no max-width, padding or justify-content.
-5. **WoodMart props** (strings, not booleans): `e-flexbox` has `wd_stretch` and `wd_color_scheme`; `e-div-block`
-   only `wd_color_scheme`; `e-grid` none. Everything else is Elementor's own styles.
-6. **Use a V3 `container` instead** when the wrapper needs a WoodMart animation, sticky, parallax or collapsible
+5. **Use a V3 `container` instead** when the wrapper needs a WoodMart animation, sticky, parallax or collapsible
    content; V4 containers have none of them. Widgets keep their own animations.
-7. **Off-canvas sidebar:** `wd-atomic-off-canvas` with `wd-atomic-sidebar` and `wd-atomic-off-canvas-content`;
+6. **Off-canvas sidebar:** `wd-atomic-off-canvas` with `wd-atomic-sidebar` and `wd-atomic-off-canvas-content`;
    open it on mobile with `wd_builder_off_canvas_column_btn`. Put the sidebar widgets in the sidebar's e-flexbox.
-   V4 elements with a structure (tabs, accordion, off-canvas, background video) written without children get the
-   editor's structure, and their locked children are completed; `elementor-describe-element` shows it as
-   `default_children`. Then change texts by id.
-8. **Deprecated widgets:** not `wd_banner_carousel`, `wd_infobox_carousel` or `wd_tabs`; use
-   `wd_nested_carousel` with `wd_banner`, and `wd_tabs_nested`.
-9. **No global classes; do not create or change variables** (Theme Settings writes the theme ones on save).
+7. **No global classes; do not create or change variables** (Theme Settings writes the theme ones on save).
    Theme variables: `theme-primary-color`, `theme-alternative-color`, `theme-border-radius`. V4 styles:
    `{"$$type":"global-color-variable","value":"<e-gv id>"}` for colors, `{"$$type":"woodmart-size-variable","value":"<e-gv id>"}`
    for the radius; ids from `elementor-list-variables`. V3 widgets: `"__globals__":{"<color control>":"globals/colors?id=<v3_global_id>"}`.
    `elementor-get-settings` `editor` tells whether V4 is on.
 
-**Converting a V3 page to V4** (only when asked): write a draft copy, keep the original. Replace each V3 `container`
-with an `e-flexbox` (`e-grid` for a grid container) by the rules above: `flex_direction` → `flex-direction`,
-`flex_gap` → `gap`, padding, margin and background → styles, `_tablet` / `_mobile` values → tablet / mobile variants,
-`wd_section_stretch` → rule 4. Keep a V3 `container` where rule 6 applies, or for shape dividers or a YouTube
-background video. A child with a width and no mobile width gets `width` 100% (or a `column` parent) on mobile: V3 did
-it by itself. Elementor widgets with a V4 twin may move to it (heading → `e-heading`, text-editor → `e-paragraph`,
-button → `e-button`, image → `e-image`, divider → `e-divider`, nested tabs/accordion → `e-tabs`/`e-accordion`);
-carry their look over in styles: heading `line-height`, button padding and font size, divider spacing and color,
-tab and accordion colors (`e--selected` for the active tab). `wd_*` widgets and widgets without a twin stay V3. V4
-widgets inside a V3 `container` with a background overlay need `position: relative` and `z-index: 1`. Compare the
-copy with the original at desktop, tablet and mobile widths and list what did not carry over; without the front end,
-list the places you could not check.
+**Converting a V3 page to V4** (only when asked): work on a draft copy, keep the original. Containers become
+`e-flexbox` by the rules above (a grid container too; `e-grid` only when the user asks); keep a V3 `container` for
+rule 5, shape dividers or a YouTube background video. V3 stacked children on mobile by itself: set the row's
+`flex-direction` `column` on mobile (`%` children get 100%). Elementor widgets may move to their V4 twins (`e-heading`,
+`e-paragraph`, `e-button`, `e-image`, `e-divider`, `e-tabs`/`e-accordion`) with their look carried into styles
+(`e--selected` for the active tab); `wd_*` widgets stay V3. V4 widgets over a V3 background overlay need `position:
+relative` and `z-index: 1`. Compare with the original at desktop, tablet and mobile widths and list what did not carry over.
 
 ### Elementor site without the WoodMart demo import
 
