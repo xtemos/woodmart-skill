@@ -27,7 +27,7 @@ Read `get-ability-info` before the first call of each ability. The live descript
 | Header, footer, page title: blocks, settings, where it shows | `search-content` → `gutenberg-get-content` / `gutenberg-edit-blocks`; `get-metaboxes` / `update-metaboxes`; `get-display-conditions` / `set-display-conditions`; new: `gutenberg-create-content`; see "Site parts" |
 | Custom sidebar | `create-sidebar` → `edit-sidebar-widgets` → `set-display-conditions` |
 | Menu items, mega menu | `list-menus` → `get-menu` → `describe-menu-item-settings` → `edit-menu`; `create-menu` (the menu a header shows is an attribute of its menu block) |
-| Media | `list-media` first; `upload-media` (a URL) or `request-media-upload` (local files); `update-media`, `edit-image`, `regenerate-media` |
+| Media | `list-media` first: search the file name; the same `filesize` (and `width`/`height`) is the same file, reuse its id (an upload always makes a new attachment). Else `upload-media` (a URL) or `request-media-upload` (local files); `update-media`, `edit-image`, `regenerate-media` |
 | Categories, tags, attributes, swatches | `list-taxonomies` → `list-terms` → `create-term` / `update-term` / `set-object-terms`; `create-product-attribute` / `update-product-attribute` (name, slug, swatch style) |
 | Products | `create-simple-product` / `create-variable-product` / `create-external-product` / `create-grouped-product`; `get-product` → `update-product` (WooCommerce fields); `get-product-woodmart-fields` → `update-product-woodmart-fields` (size guide, 360, videos, bundles, variation images); `update-product-variations` |
 | Where and when (triggers) a popup, floating block, label, size guide, product tab or Woo rule shows | `get-display-conditions` → `set-display-conditions` |
@@ -218,6 +218,8 @@ nothing.
    Copy the shape of a value from the control's `default` in `describe-element` (e.g. `padding`:
    `{"unit":"px","top":"0","right":"0","bottom":"35","left":"0","isLinked":false}`).
 5. Name every top-level section you add (see "Section names").
+6. **Post lists with the blog widget.** Latest posts in a mega menu, footer or sidebar: `wd_blog` with `blog_design: "small"`,
+   not a WordPress widget in `wd_sidebar` (it lives in a widget area, not in the page content, and the editor does not show it).
 
 ### Elementor V4 containers
 
